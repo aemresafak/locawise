@@ -7,7 +7,6 @@ import httpx
 import openai
 from google import genai
 from google.genai import types
-from google.genai._interactions.types import thinking_level
 from google.genai.errors import APIError
 from openai import APIStatusError, OpenAIError
 from tenacity import retry, stop_after_attempt, retry_if_exception_type, \
@@ -72,20 +71,15 @@ class MockLLMStrategy(LLMStrategy):
 
 
 class GeminiLLMStrategy(LLMStrategy):
-    def __init__(self, model: str | None = None, location: str | None = None):
-        if not model:
-            self.model = 'gemini-2.0-flash'
-        else:
-            self.model = model
-
+    def __init__(self, model: str | None = None, location: str | None = None, reasoning_level: str | None = None):
+        self.model = model or 'gemini-2.0-flash'
         self.temperature = 0
-
-        if not location:
-            self.location = 'europe-west1'
-        else:
-            self.location = location
-
+        self.reasoning_level = reasoning_level
+        self.location = location or ('global' if self.is_reasoning_model() else 'europe-west1')
         self.client = genai.Client(vertexai=True, location=self.location)
+
+    def is_reasoning_model(self) -> bool:
+        return re.match(r'gemini-([3-9]|\d\d)', _model_name(self.model)) is not None
 
     async def call(self, system_prompt: str, user_prompt: str) -> dict[str, str]:
         config = self._create_config(system_prompt)
@@ -106,34 +100,28 @@ class GeminiLLMStrategy(LLMStrategy):
         return _parse_json_text(response.text)
 
     def _create_config(self, system_prompt):
-        return types.GenerateContentConfig(temperature=self.temperature,
-                                           system_instruction=system_prompt,
-                                           automatic_function_calling=types.AutomaticFunctionCallingConfig(
-                                               disable=True))
-
-
-class GeminiReasoningLLMStrategy(GeminiLLMStrategy):
-    def __init__(self, model: str | None = None, location: str | None = None, reasoning_level: str | None = None):
-        super().__init__(model=model, location=location or 'global')
-        level = (reasoning_level or _DEFAULT_REASONING_LEVEL).upper()
-        self.reasoning_level = types.ThinkingLevel(level)
-
-    def _create_config(self, system_prompt):
-        return types.GenerateContentConfig(thinking_config=types.ThinkingConfig(thinking_level=self.reasoning_level),
+        if self.reasoning_level or self.is_reasoning_model():
+            level = types.ThinkingLevel((self.reasoning_level or _DEFAULT_REASONING_LEVEL).upper())
+            sampling = {'thinking_config': types.ThinkingConfig(thinking_level=level)}
+        else:
+            sampling = {'temperature': self.temperature}
+        return types.GenerateContentConfig(**sampling,
                                            system_instruction=system_prompt,
                                            automatic_function_calling=types.AutomaticFunctionCallingConfig(
                                                disable=True))
 
 
 class OpenAiLLMStrategy(LLMStrategy):
-    def __init__(self, model: str | None = None):
+    def __init__(self, model: str | None = None, reasoning_level: str | None = None):
         self.client = openai.AsyncClient(api_key=retrieve_openai_api_key(), max_retries=0,
                                          timeout=httpx.Timeout(600, connect=10))
-        if not model:
-            self.model = 'gpt-4.1-mini'
-        else:
-            self.model = model
+        self.model = model or 'gpt-4.1-mini'
         self.temperature = 0
+        self.reasoning_level = reasoning_level
+
+    # GPT-5.4 and earlier do not reason by default and accept a temperature
+    def is_reasoning_model(self) -> bool:
+        return re.match(r'gpt-(5\.[5-9]|[6-9])', _model_name(self.model)) is not None
 
     async def call(self, system_prompt: str, user_prompt: str) -> dict[str, str]:
         try:
@@ -155,17 +143,15 @@ class OpenAiLLMStrategy(LLMStrategy):
 
         return _parse_json_text(response.output_text)
 
-    def _create_config(self, system_prompt):
+    def _create_config(self, system_prompt: str):
+        if self.reasoning_level or self.is_reasoning_model():
+            return {'reasoning': {'effort': self.reasoning_level or _DEFAULT_REASONING_LEVEL},
+                    'instructions': system_prompt}
         return {'temperature': self.temperature, 'instructions': system_prompt}
 
 
-class OpenAiReasoningLLMStrategy(OpenAiLLMStrategy):
-    def __init__(self, model: str | None = None, reasoning_level: str | None = None):
-        super().__init__(model=model)
-        self.reasoning_level = reasoning_level or _DEFAULT_REASONING_LEVEL
-
-    def _create_config(self, system_prompt):
-        return {'reasoning': {'effort': self.reasoning_level}, 'instructions': system_prompt}
+def _model_name(model: str) -> str:
+    return model.split('/')[-1]
 
 
 def _extract_json_text(text) -> str:
@@ -189,30 +175,16 @@ def _parse_json_text(text: str) -> dict[str, str]:
         raise InvalidLLMOutputError from e
 
 
-def _is_gemini_reasoning_model(model_name: str) -> bool:
-    return re.match(r'gemini-([3-9]|\d\d)', model_name) is not None
-
-
-# GPT-5.4 and earlier do not reason by default and accept a temperature
-def _is_openai_reasoning_model(model_name: str) -> bool:
-    return re.match(r'gpt-(5\.[5-9]|[6-9])', model_name) is not None
-
-
 def create_strategy(model: str | None, location: str | None, reasoning_level: str | None = None) -> LLMStrategy:
     if model == 'mock':
         return MockLLMStrategy()
 
-    model_name = (model or '').split('/')[-1]
     openai_key = retrieve_openai_api_key()
     if openai_key:
-        if reasoning_level or _is_openai_reasoning_model(model_name):
-            return OpenAiReasoningLLMStrategy(model=model, reasoning_level=reasoning_level)
-        return OpenAiLLMStrategy(model=model)
+        return OpenAiLLMStrategy(model=model, reasoning_level=reasoning_level)
 
     try:
-        if reasoning_level or _is_gemini_reasoning_model(model_name):
-            return GeminiReasoningLLMStrategy(model=model, location=location, reasoning_level=reasoning_level)
-        return GeminiLLMStrategy(model=model, location=location)
+        return GeminiLLMStrategy(model=model, location=location, reasoning_level=reasoning_level)
     except (Exception,):
         logging.error("No environment variables found for any supported LLM providers. Please add the necessary "
                       "environment variables.")

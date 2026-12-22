@@ -1,7 +1,6 @@
 import pytest
 
-from locawise.llm import create_strategy, GeminiLLMStrategy, GeminiReasoningLLMStrategy, OpenAiLLMStrategy, \
-    OpenAiReasoningLLMStrategy
+from locawise.llm import create_strategy, GeminiLLMStrategy, OpenAiLLMStrategy
 
 
 @pytest.fixture(autouse=True)
@@ -51,7 +50,7 @@ def test_create_strategy_keeps_temperature_for_models_before_gemini_3(model, exp
 def test_create_strategy_uses_low_reasoning_without_temperature_from_gemini_3(model):
     strategy = create_strategy(model=model, location=None)
 
-    assert type(strategy) is GeminiReasoningLLMStrategy
+    assert type(strategy) is GeminiLLMStrategy
     assert strategy.model == model
     assert strategy.location == 'global'
     config = dump_config(strategy)
@@ -80,6 +79,11 @@ def test_create_strategy_applies_user_reasoning_level_and_location(reasoning_lev
     ('ft:gpt-4.1-mini:org::id', 'ft:gpt-4.1-mini:org::id'),
     ('gpt-5.2-2025-12-11', 'gpt-5.2-2025-12-11'),
     ('gpt-5.4-mini', 'gpt-5.4-mini'),
+    ('gpt-5.1', 'gpt-5.1'),
+    ('gpt-5', 'gpt-5'),
+    ('gpt-5-mini', 'gpt-5-mini'),
+    ('gpt-5-nano', 'gpt-5-nano'),
+    ('gpt-5-mini-2025-08-07', 'gpt-5-mini-2025-08-07'),
 ])
 def test_create_strategy_keeps_temperature_for_openai_models_not_reasoning_by_default(openai_environment, model,
                                                                                       expected_model):
@@ -90,11 +94,20 @@ def test_create_strategy_keeps_temperature_for_openai_models_not_reasoning_by_de
     assert strategy._create_config('system prompt') == {'temperature': 0, 'instructions': 'system prompt'}
 
 
-@pytest.mark.parametrize('model', ['gpt-5.5', 'gpt-5.6-luna', 'gpt-6-luna', 'openai/gpt-6.1-terra'])
+@pytest.mark.parametrize('model', [
+    'gpt-5.5',
+    'gpt-6-astra',
+    'gpt-6-sol',
+    'gpt-6-luna',
+    'gpt-6.1-sol',
+    'gpt-6.1-terra',
+    'openai/gpt-6.1-sol',
+    'openai/gpt-6.1-terra',
+])
 def test_create_strategy_uses_low_reasoning_without_temperature_for_openai_reasoning_models(openai_environment, model):
     strategy = create_strategy(model=model, location=None)
 
-    assert type(strategy) is OpenAiReasoningLLMStrategy
+    assert type(strategy) is OpenAiLLMStrategy
     assert strategy.model == model
     assert strategy._create_config('system prompt') == {'reasoning': {'effort': 'low'},
                                                         'instructions': 'system prompt'}
