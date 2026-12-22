@@ -1,0 +1,10 @@
+# Localization Configuration
+version: v1.0
+file-name-pattern: "{language}.json"
+source-lang-code: tr
+target-lang-codes:
+  - fr
+  - en
+llm-model: gemini-3.5-flash
+llm-location: global
+llm-reasoning-level: high

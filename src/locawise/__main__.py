@@ -27,7 +27,8 @@ async def run_localization(config_path: str):
     source_lang_file_path = language_file_path_config[config.source_lang_code]
     logging.info(f'Localizing {source_lang_file_path}')
 
-    llm_strategy = create_strategy(model=config.llm_model, location=config.llm_location)
+    llm_strategy = create_strategy(model=config.llm_model, location=config.llm_location,
+                                   reasoning_level=config.llm_reasoning_level)
     llm_context = LLMContext(llm_strategy)
     lock_file_name = 'i18n.lock'
     lock_file_path = os.path.join(config_directory, config.localization_root_path, lock_file_name)
