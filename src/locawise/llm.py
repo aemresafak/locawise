@@ -3,7 +3,6 @@ import logging
 import re
 from abc import ABC, abstractmethod
 
-import httpx
 import openai
 from google import genai
 from google.genai import types
@@ -114,7 +113,7 @@ class GeminiLLMStrategy(LLMStrategy):
 class OpenAiLLMStrategy(LLMStrategy):
     def __init__(self, model: str | None = None, reasoning_level: str | None = None):
         self.client = openai.AsyncClient(api_key=retrieve_openai_api_key(), max_retries=0,
-                                         timeout=httpx.Timeout(600, connect=10))
+                                         timeout=openai.Timeout(600, connect=10))
         self.model = model or 'gpt-4.1-mini'
         self.temperature = 0
         self.reasoning_level = reasoning_level
@@ -162,7 +161,11 @@ def _extract_json_text(text) -> str:
     return text
 
 
-def _parse_json_text(text: str) -> dict[str, str]:
+def _parse_json_text(text: str | None) -> dict[str, str]:
+    if text is None:
+        logging.warning('No json text returned.')
+        raise InvalidLLMOutputError
+
     try:
         json_text: str = text
         if text.strip().startswith('```json'):
