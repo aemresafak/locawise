@@ -112,13 +112,17 @@ glossary:
 tone: "professional and helpful"
 
 # (Optional) Specify the LLM model to use.
-# For OpenAI, e.g., "gpt-4o", "gpt-3.5-turbo".
-# For VertexAI, e.g., "gemini-1.5-flash-001", "gemini-1.0-pro".
+# For OpenAI, e.g., "gpt-6-luna", "gpt-4o", "gpt-3.5-turbo".
+# For VertexAI, e.g., "gemini-3.5-flash", "gemini-1.5-flash-001", "gemini-1.0-pro".
 # If not specified, a default model will be chosen based on the provider.
 # llm-model: "gemini-1.5-flash-001"
 
 # (Optional) Specify the LLM location (primarily for VertexAI).
 # llm-location: "us-central1"
+
+# (Optional) Specify how much the model reasons before answering.
+# E.g., "low", "medium", "high". The available levels depend on the model. Defaults to "low".
+# llm-reasoning-level: "low"
 ```
 
 #### Option B: Using Custom Language File Paths (For custom file structures)
@@ -237,7 +241,8 @@ You must provide **either** Option A or Option B:
   - Example: `invoice: "A bill for goods or services provided."`
 - **tone** (str, optional): Describe the desired tone of voice for the translations (e.g., "formal", "friendly", "playful", "technical").
 - **llm-model** (str, optional): Specify a particular LLM model from your chosen provider (e.g., "gpt-4o" for OpenAI, "gemini-1.5-pro-001" for VertexAI). If omitted, locawise will use a sensible default.
-- **llm-location** (str, optional): For some providers like VertexAI, you might need to specify the region/location of the LLM model (e.g., "us-central1").
+- **llm-location** (str, optional): For some providers like VertexAI, you might need to specify the region/location of the LLM model (e.g., "us-central1"). For VertexAI, defaults to `global` for Gemini 3 and later models and to `europe-west1` for earlier ones.
+- **llm-reasoning-level** (str, optional): How much the model reasons before answering (e.g., `low`, `medium`, `high`). It is passed to the provider as is, so check which levels your model supports; the provider rejects unsupported ones. Reasoning models default to `low`, except GPT-5.1 to GPT-5.4, which only reason when it is set.
 
 ## How It Works
 
@@ -272,6 +277,7 @@ You can choose between OpenAI and Google's VertexAI. Ensure credentials and prov
 ### OpenAI
 - **Credentials**: Set the `OPENAI_API_KEY` environment variable.
 - **Models**: Specify models like `gpt-4o`, `gpt-4-turbo`, `gpt-3.5-turbo` via `llm-model` in `i18n.yaml`.
+- **Reasoning models**: GPT-5.1 and later. Set how much they reason with `llm-reasoning-level`.
 
 ### Vertex AI (Google Cloud)
 - **Credentials**:
@@ -279,6 +285,7 @@ You can choose between OpenAI and Google's VertexAI. Ensure credentials and prov
   - Authenticate locally via `gcloud auth application-default login`.
   - For non-interactive/CI environments, use service account keys (e.g., by setting `GOOGLE_APPLICATION_CREDENTIALS`).
 - **Models**: Specify models like `gemini-1.5-flash-001`, `gemini-1.0-pro` via `llm-model` and optionally `llm-location` in `i18n.yaml`.
+- **Reasoning models**: Gemini 3 and later, like `gemini-3.5-flash`. Set how much they reason with `llm-reasoning-level`. They are served from the `global` location by default; regional locations such as `europe-west1` may not offer them.
 
 ## Using with locawise-action for CI/CD Automation
 

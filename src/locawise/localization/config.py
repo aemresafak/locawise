@@ -55,6 +55,11 @@ LlmLocation = Annotated[
     Field(serialization_alias="llm-location", validation_alias="llm-location")
 ]
 
+LlmReasoningLevel = Annotated[
+    str | None,
+    Field(serialization_alias="llm-reasoning-level", validation_alias="llm-reasoning-level")
+]
+
 
 class LocalizationConfig(BaseModel):
     version: str
@@ -68,6 +73,7 @@ class LocalizationConfig(BaseModel):
     tone: str = ""
     llm_model: LlmModel = None
     llm_location: LlmLocation = None
+    llm_reasoning_level: LlmReasoningLevel = None
 
     model_config = ConfigDict(
         populate_by_name=True,

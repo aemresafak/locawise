@@ -43,6 +43,16 @@ async def test_read_localization_config_yaml_invalid_yaml(file_path: str):
                             'tr': 'tr-TR.json',
                             'de': 'de.json'
                         })
+     ),
+
+    ('resources/localizationconfigs/config_with_llm_settings.yaml',
+     LocalizationConfig(version='v1.0',
+                        file_name_pattern='{language}.json',
+                        source_lang_code='tr',
+                        target_lang_codes={'fr', 'en'},
+                        llm_model='gemini-3.5-flash',
+                        llm_location='global',
+                        llm_reasoning_level='high')
      )
 ])
 async def test_read_localization_config_yaml_valid_yaml(file_path: str, expected: LocalizationConfig):
