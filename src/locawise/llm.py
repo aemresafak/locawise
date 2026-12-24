@@ -71,7 +71,7 @@ class MockLLMStrategy(LLMStrategy):
 
 class GeminiLLMStrategy(LLMStrategy):
     def __init__(self, model: str | None = None, location: str | None = None, reasoning_level: str | None = None):
-        self.model = model or 'gemini-2.0-flash'
+        self.model = model or 'gemini-3.5-flash-lite'
         self.temperature = 0
         self.reasoning_level = reasoning_level
         self.location = location or ('global' if self.is_reasoning_model() else 'europe-west1')
@@ -114,7 +114,7 @@ class OpenAiLLMStrategy(LLMStrategy):
     def __init__(self, model: str | None = None, reasoning_level: str | None = None):
         self.client = openai.AsyncClient(api_key=retrieve_openai_api_key(), max_retries=0,
                                          timeout=openai.Timeout(600, connect=10))
-        self.model = model or 'gpt-4.1-mini'
+        self.model = model or 'gpt-6.1-terra'
         self.temperature = 0
         self.reasoning_level = reasoning_level
 

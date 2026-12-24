@@ -19,7 +19,6 @@ def dump_config(strategy: GeminiLLMStrategy) -> dict:
 
 
 @pytest.mark.parametrize('model, expected_model', [
-    (None, 'gemini-2.0-flash'),
     ('gemini-2.0-flash', 'gemini-2.0-flash'),
     ('gemini-2.5-pro', 'gemini-2.5-pro'),
     ('publishers/google/models/gemini-2.5-flash', 'publishers/google/models/gemini-2.5-flash'),
@@ -39,19 +38,20 @@ def test_create_strategy_keeps_temperature_for_models_before_gemini_3(model, exp
     assert 'thinking_config' not in config
 
 
-@pytest.mark.parametrize('model', [
-    'gemini-3-flash-preview',
-    'gemini-3.1-pro-preview',
-    'gemini-3.5-flash',
-    'gemini-4-argon',
-    'gemini-10-flash',
-    'publishers/google/models/gemini-3.5-flash',
+@pytest.mark.parametrize('model, expected_model', [
+    (None, 'gemini-3.5-flash-lite'),
+    ('gemini-3-flash-preview', 'gemini-3-flash-preview'),
+    ('gemini-3.1-pro-preview', 'gemini-3.1-pro-preview'),
+    ('gemini-3.5-flash', 'gemini-3.5-flash'),
+    ('gemini-4-argon', 'gemini-4-argon'),
+    ('gemini-10-flash', 'gemini-10-flash'),
+    ('publishers/google/models/gemini-3.5-flash', 'publishers/google/models/gemini-3.5-flash'),
 ])
-def test_create_strategy_uses_low_reasoning_without_temperature_from_gemini_3(model):
+def test_create_strategy_uses_low_reasoning_without_temperature_from_gemini_3(model, expected_model):
     strategy = create_strategy(model=model, location=None)
 
     assert type(strategy) is GeminiLLMStrategy
-    assert strategy.model == model
+    assert strategy.model == expected_model
     assert strategy.location == 'global'
     config = dump_config(strategy)
     assert config['thinking_config'] == {'thinking_level': 'LOW'}
@@ -72,7 +72,6 @@ def test_create_strategy_applies_user_reasoning_level_and_location(reasoning_lev
 
 
 @pytest.mark.parametrize('model, expected_model', [
-    (None, 'gpt-4.1-mini'),
     ('gpt-3.5-turbo', 'gpt-3.5-turbo'),
     ('gpt-35-turbo', 'gpt-35-turbo'),
     ('gpt-4o', 'gpt-4o'),
@@ -94,21 +93,23 @@ def test_create_strategy_keeps_temperature_for_openai_models_not_reasoning_by_de
     assert strategy._create_config('system prompt') == {'temperature': 0, 'instructions': 'system prompt'}
 
 
-@pytest.mark.parametrize('model', [
-    'gpt-5.5',
-    'gpt-6-astra',
-    'gpt-6-sol',
-    'gpt-6-luna',
-    'gpt-6.1-sol',
-    'gpt-6.1-terra',
-    'openai/gpt-6.1-sol',
-    'openai/gpt-6.1-terra',
+@pytest.mark.parametrize('model, expected_model', [
+    (None, 'gpt-6.1-terra'),
+    ('gpt-5.5', 'gpt-5.5'),
+    ('gpt-6-astra', 'gpt-6-astra'),
+    ('gpt-6-sol', 'gpt-6-sol'),
+    ('gpt-6-luna', 'gpt-6-luna'),
+    ('gpt-6.1-sol', 'gpt-6.1-sol'),
+    ('gpt-6.1-terra', 'gpt-6.1-terra'),
+    ('openai/gpt-6.1-sol', 'openai/gpt-6.1-sol'),
+    ('openai/gpt-6.1-terra', 'openai/gpt-6.1-terra'),
 ])
-def test_create_strategy_uses_low_reasoning_without_temperature_for_openai_reasoning_models(openai_environment, model):
+def test_create_strategy_uses_low_reasoning_without_temperature_for_openai_reasoning_models(openai_environment, model,
+                                                                                          expected_model):
     strategy = create_strategy(model=model, location=None)
 
     assert type(strategy) is OpenAiLLMStrategy
-    assert strategy.model == model
+    assert strategy.model == expected_model
     assert strategy._create_config('system prompt') == {'reasoning': {'effort': 'low'},
                                                         'instructions': 'system prompt'}
 
